@@ -11,6 +11,7 @@ import {
   TransactionResponse,
   WalletStoreState,
 } from '../types/wallet.types';
+import { hashData } from '../utils/crypto.utils';
 
 class WalletStore {
   private static readonly STORAGE_KEY = '@wallet_store_v1';
@@ -22,6 +23,7 @@ class WalletStore {
     wallet: null,
     accounts: [],
     activeAccountId: null,
+    seedPhraseIndexes: {},
     balances: {
       [ChainType.ETHEREUM]: '0.00',
       [ChainType.SOLANA]: '0.00',
@@ -165,6 +167,7 @@ class WalletStore {
         accounts: this.state.accounts.map((account) => this.serializeWallet(account)),
         balances: this.state.balances,
         activeAccountId: this.state.activeAccountId,
+        seedPhraseIndexes: this.state.seedPhraseIndexes,
         transactions: this.state.transactions,
       };
 
@@ -205,6 +208,7 @@ class WalletStore {
       }
       
       this.state.balances = parsed.balances || this.state.balances;
+      this.state.seedPhraseIndexes = parsed.seedPhraseIndexes || {};
       this.state.transactions = parsed.transactions || [];
     } catch (error) {
       console.warn('[walletStore] Failed to hydrate state:', error);
@@ -212,6 +216,24 @@ class WalletStore {
       this.hydrated = true;
       this.notify();
     }
+  }
+
+  private getSeedPhraseKey(seedPhrase: string): string {
+    return hashData(seedPhrase.trim().toLowerCase());
+  }
+
+  getNextSeedPhraseIndex(seedPhrase: string): number {
+    const key = this.getSeedPhraseKey(seedPhrase);
+    return this.state.seedPhraseIndexes[key] || 0;
+  }
+
+  markSeedPhraseIndexUsed(seedPhrase: string, nextIndex: number): void {
+    const key = this.getSeedPhraseKey(seedPhrase);
+    this.state.seedPhraseIndexes = {
+      ...this.state.seedPhraseIndexes,
+      [key]: nextIndex,
+    };
+    void this.persistState();
   }
 
   private getAccountId(wallet: MultiChainWallet): string {
@@ -379,6 +401,7 @@ class WalletStore {
       wallet: null,
       accounts: [],
       activeAccountId: null,
+      seedPhraseIndexes: {},
       balances: {
         [ChainType.ETHEREUM]: '0.00',
         [ChainType.SOLANA]: '0.00',

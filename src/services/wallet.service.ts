@@ -3,12 +3,12 @@
  */
 
 import {
-    ChainType,
-    EthereumWallet,
-    IWalletService,
-    MultiChainWallet,
-    SeiWallet,
-    SolanaWallet,
+  ChainType,
+  EthereumWallet,
+  IWalletService,
+  MultiChainWallet,
+  SeiWallet,
+  SolanaWallet,
 } from '../types/wallet.types';
 import EthereumService from './ethereum.service';
 import SeiService from './sei.service';
@@ -32,11 +32,11 @@ class WalletService implements IWalletService {
   /**
    * Creates a complete multi-chain wallet with addresses on all chains from a seed phrase
    */
-  async createWalletFromSeed(seedPhrase: string): Promise<MultiChainWallet> {
+  async createWalletFromSeed(seedPhrase: string, addressIndex: number = 0): Promise<MultiChainWallet> {
     const [ethereum, solana, sei] = await Promise.all([
-      this.ethereumService.createWalletFromSeed(seedPhrase, 0),
-      this.solanaService.createWalletFromSeed(seedPhrase, 0),
-      this.seiService.createWalletFromSeed(seedPhrase, 0),
+      this.ethereumService.createWalletFromSeed(seedPhrase, addressIndex),
+      this.solanaService.createWalletFromSeed(seedPhrase, addressIndex),
+      this.seiService.createWalletFromSeed(seedPhrase, addressIndex),
     ]);
 
     return {

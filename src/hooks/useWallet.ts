@@ -219,8 +219,10 @@ export const useWallet = (
       walletStore.setLoading(true);
       walletStore.setError(null);
 
+      const nextAccountIndex = walletStore.getNextSeedPhraseIndex(seedPhrase);
+
       // Create full multi-chain wallet from seed phrase
-      const newWallet = await walletService.createWalletFromSeed(seedPhrase);
+      const newWallet = await walletService.createWalletFromSeed(seedPhrase, nextAccountIndex);
       walletStore.addAccount(newWallet);
       
       // Add transaction records for each created chain
@@ -239,6 +241,7 @@ export const useWallet = (
       });
 
       console.log('[useWallet] Multi-chain wallet created successfully from seed phrase');
+      walletStore.markSeedPhraseIndexUsed(seedPhrase, nextAccountIndex + 1);
       
       // Refresh balances to get real initial balances (likely 0.00)
       void refreshBalances();

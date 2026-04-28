@@ -21,12 +21,13 @@ import { toastError, toastSuccess, toastWarning } from '../../utils/toast.utils'
 export function SeedPhraseInput() {
   const router = useRouter();
   const { chain, mode } = useLocalSearchParams<{ chain: string; mode?: string }>();
-  const { createWalletFromSeed, createWalletsFromSeed, wallet } = useWallet();
+  const { createWalletFromSeed, wallet } = useWallet();
 
   const [words, setWords] = useState<string[]>(Array(12).fill(''));
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRefs = useRef<(TextInput | null)[]>([]);
+  const submitLockRef = useRef(false);
 
   const isCreateMode = mode === 'create';
 
@@ -116,6 +117,10 @@ export function SeedPhraseInput() {
   };
 
   const handleCreateWallet = async () => {
+    if (submitLockRef.current || isLoading) {
+      return;
+    }
+
     setError(null);
 
     const seedPhrase = words.join(' ').trim();
@@ -131,22 +136,23 @@ export function SeedPhraseInput() {
     }
 
     setIsLoading(true);
+    submitLockRef.current = true;
 
     try {
-      if (isCreateMode) {
-        // Create multiple accounts (default 3) from the seed phrase
-        await createWalletsFromSeed(seedPhrase, 3);
-        toastSuccess(`Multi-account wallets created successfully!`);
-      } else {
-        await createWalletFromSeed(selectedChain, seedPhrase);
-        toastSuccess(`${config.name} wallet imported successfully!`);
-      }
+      await createWalletFromSeed(selectedChain, seedPhrase);
+
+      toastSuccess(
+        isCreateMode
+          ? `${config.name} wallet created successfully!`
+          : `${config.name} wallet imported successfully!`
+      );
 
       router.back();
     } catch (err: any) {
       setError(err?.message || 'Failed to create/import wallet');
       toastError(err?.message || 'Failed to create/import wallet');
     } finally {
+      submitLockRef.current = false;
       setIsLoading(false);
     }
   };
@@ -273,11 +279,18 @@ export function SeedPhraseInput() {
             disabled={isLoading || words.some((w) => !w)}
           >
             {isLoading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <ActivityIndicator color="#FFFFFF" />
+                <Text style={styles.createButtonText}>
+                  {isCreateMode ? 'Creating Wallet...' : 'Importing Wallet...'}
+                </Text>
+              </View>
             ) : (
               <>
                 <MaterialCommunityIcons name="check-circle" size={20} color="#FFFFFF" />
-                <Text style={styles.createButtonText}>Create {config?.name ?? 'Wallet'}</Text>
+                <Text style={styles.createButtonText}>
+                  {isCreateMode ? `Create ${config?.name ?? 'Wallet'}` : `Import ${config?.name ?? 'Wallet'}`}
+                </Text>
               </>
             )}
           </Pressable>

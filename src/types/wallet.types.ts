@@ -145,6 +145,7 @@ export interface WalletStoreState {
   wallet: MultiChainWallet | null;
   accounts: MultiChainWallet[];
   activeAccountId: string | null;
+  seedPhraseIndexes: Record<string, number>;
   balances: Record<ChainType, string>;
   isLoading: boolean;
   error: string | null;
