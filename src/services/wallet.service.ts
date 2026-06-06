@@ -37,6 +37,8 @@ class WalletService implements IWalletService {
       this.ethereumService.createWalletFromSeed(seedPhrase, addressIndex),
       this.solanaService.createWalletFromSeed(seedPhrase, addressIndex),
       this.seiService.createWalletFromSeed(seedPhrase, addressIndex),
+
+      
     ]);
 
     return {
